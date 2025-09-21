@@ -1,0 +1,94 @@
+import streamlit as st
+import pandas as pd
+from datetime import datetime
+import plotly.express as px
+import random
+
+st.set_page_config(page_title="Lumina - Mental Health Companion", layout="centered")
+
+# Initialize session state
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+if "mood_data" not in st.session_state:
+    st.session_state.mood_data = []
+
+st.title("Lumina 💬")
+st.write("Your AI Mental Health Companion")
+
+# --- Chat Section ---
+st.header("Chat with Lumina")
+
+user_input = st.text_input("Say something to Lumina:")
+
+if st.button("Send") and user_input:
+    # Add user message
+    st.session_state.chat_history.append({"sender": "user", "text": user_input})
+
+    # Simple keyword-based response (replace with AI API later)
+    user_text = user_input.lower()
+    if any(word in user_text for word in ["sad", "depressed", "unhappy"]):
+        response = "I'm sorry you're feeling down. Would you like to try a breathing exercise?"
+    elif any(word in user_text for word in ["happy", "good", "great"]):
+        response = "That's wonderful! Keep up the positive vibes!"
+    elif any(word in user_text for word in ["stress", "anxious", "worried"]):
+        response = "Stress is tough. Let's try to relax together."
+    else:
+        response = "Thanks for sharing. I'm here to listen."
+
+    st.session_state.chat_history.append({"sender": "lumina", "text": response})
+
+# Display chat history
+for chat in st.session_state.chat_history:
+    if chat["sender"] == "user":
+        st.markdown(f"**You:** {chat['text']}")
+    else:
+        st.markdown(f"**Lumina:** {chat['text']}")
+
+st.markdown("---")
+
+# --- Mood Logging Section ---
+st.header("Log Your Mood")
+
+mood = st.select_slider(
+    "How are you feeling today?",
+    options=["Very Sad", "Sad", "Neutral", "Good", "Very Happy"],
+    value="Neutral"
+)
+notes = st.text_area("Additional notes (optional)")
+
+if st.button("Log Mood"):
+    mood_value = ["Very Sad", "Sad", "Neutral", "Good", "Very Happy"].index(mood) + 1
+    st.session_state.mood_data.append({
+        "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "mood": mood_value,
+        "notes": notes
+    })
+    st.success("Mood logged successfully!")
+
+# --- Mood Visualization ---
+if st.session_state.mood_data:
+    st.header("Mood History")
+
+    df = pd.DataFrame(st.session_state.mood_data)
+    df["date"] = pd.to_datetime(df["date"])
+
+    fig = px.line(
+        df,
+        x="date",
+        y="mood",
+        title="Mood Over Time",
+        labels={"mood": "Mood Level", "date": "Date"},
+        markers=True
+    )
+    fig.update_yaxes(
+        tickvals=[1, 2, 3, 4, 5],
+        ticktext=["Very Sad", "Sad", "Neutral", "Good", "Very Happy"]
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.subheader("Recent Notes")
+    for entry in df.tail(5).itertuples():
+        if entry.notes:
+            st.write(f"- **{entry.date.strftime('%Y-%m-%d %H:%M')}**: {entry.notes}")
+else:
+    st.info("Log your mood to see your mood history here.")
